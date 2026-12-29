@@ -1,4 +1,4 @@
-import { toHiragana } from "wanakana";
+import { convert, type TypedRun } from "./typo.ts";
 import { createApp, ref, reactive, watch } from "vue";
 import {
   BookOpen,
@@ -75,6 +75,7 @@ function begin() {
   advance();
 }
 function advance() {
+  typed = undefined;
   composing = false;
   retried = false;
   input.value = status.value = "";
@@ -92,18 +93,25 @@ function advance() {
   save();
 }
 let composing = false;
-function convert(text: string, live: boolean) {
-  return text.replace(/[a-zA-Z']+/g, (run, index: number) =>
-    toHiragana(run.toLowerCase(), {
-      IMEMode: live && index + run.length === text.length,
-    }),
-  );
-}
+let typed: TypedRun | undefined;
 function updateAnswer(e: Event) {
   if (composing || (e as InputEvent).isComposing) return;
   const field = e.target as HTMLInputElement;
   const raw = field.value;
   const caret = field.selectionStart ?? raw.length;
+  const event = e as InputEvent;
+  const key = event.data;
+  if (
+    event.inputType === "insertText" &&
+    key &&
+    /^[a-z']$/i.test(key) &&
+    caret === raw.length &&
+    raw === input.value + key
+  ) {
+    typed = typed
+      ? { prefix: typed.prefix, keys: typed.keys + key.toLowerCase() }
+      : { prefix: input.value, keys: key.toLowerCase() };
+  } else typed = undefined;
   const value = convert(raw, true);
   if (raw !== value) {
     const pos = convert(raw.slice(0, caret), true).length;
@@ -122,7 +130,8 @@ function submit() {
   const c = current.value!;
   input.value = convert(input.value, false);
   const readings = (m.readings ??= []);
-  status.value = grade(c, input.value, readings.includes(c.i), retried);
+  status.value = grade(c, input.value, readings.includes(c.i), retried, typed);
+  typed = undefined;
   if (status.value === "retry") {
     retried = true;
     return;
@@ -315,7 +324,14 @@ function practice(c: Card) {
   return (
     <section class="practice">
       <div class="row">
-        <button onClick={() => (page.value = "results")}>End session</button>
+        <button
+          onClick={() => {
+            typed = undefined;
+            page.value = "results";
+          }}
+        >
+          End session
+        </button>
         <b>
           {n + (done ? 0 : 1)} / {config.n}
         </b>
@@ -350,6 +366,7 @@ function practice(c: Card) {
           placeholder="Romaji → ひらがな"
           value={input.value}
           onCompositionstart={() => {
+            typed = undefined;
             composing = true;
           }}
           onCompositionend={(e) => {

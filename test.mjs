@@ -48,7 +48,7 @@ const eat = find("食べる", 5);
 assert.equal(grade(eat, "なべました"), "wrong");
 assert.equal(grade(eat, "なべました", true), "retry");
 assert.equal(grade(eat, "なべました", true, true), "wrong");
-assert.equal(grade(eat, "たべましした"), "retry");
+assert.equal(grade(eat, "たべましした"), "wrong");
 assert.equal(grade(eat, "たべましだ"), "wrong");
 assert.equal(grade(eat, "たべました"), "correct");
 assert.equal(grade(find("起きる", 2), "起さない"), "retry");
@@ -86,3 +86,15 @@ try {
 } finally {
   Math.random = random;
 }
+const typedGrade = (card, text, keys, retried = false) =>
+  grade(card, text, false, retried, { prefix: "", keys });
+assert.equal(typedGrade(eat, "らべました", "rabemashita"), "retry");
+assert.equal(typedGrade(eat, "たべなした", "tabenashita"), "retry");
+assert.equal(typedGrade(eat, "たべなした", "tabenashita", true), "wrong");
+assert.equal(typedGrade(eat, "たべなした", "tabemashita"), "wrong");
+assert.equal(grade(eat, "たべなした"), "wrong");
+assert.equal(typedGrade(eat, "たべましした", "tabemashishita"), "wrong");
+assert.equal(typedGrade(eat, "たべまちた", "tabemachita"), "wrong");
+assert.equal(typedGrade(first, "よんて", "yonte"), "wrong");
+assert.equal(typedGrade(find("書く", 1), "かくます", "kakumasu"), "wrong");
+assert.equal(typedGrade(find("着る", 1), "きます", "kimasu"), "correct");

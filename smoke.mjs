@@ -77,7 +77,8 @@ try {
   await p.getByText("Start practice").click();
   assert.equal(await p.locator("ruby").count(), 0);
   assert.equal(await p.locator(".practice > p").innerText(), "eat");
-  await input.fill("たべましした");
+  await input.pressSequentially("tabenashita");
+  assert.equal(await input.inputValue(), "たべなした");
   await input.press("Enter");
   await p.getByText(/Possible kana typo/).waitFor();
   assert.equal(await p.locator("ruby").count(), 0);

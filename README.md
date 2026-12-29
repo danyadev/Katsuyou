@@ -19,6 +19,8 @@ The key is word + source + target. A miss schedules the same question after two 
 
 ## Kana safeguards
 
-One blind retry for a narrow list of similar kana in the invariant stem if visible or previously produced in a correct kana reading. No substitutions in conjugation endings. A duplicated kana or adjacent reversal inside a copied stem or selected fixed endings can also qualify. Exclude known deck forms, small kana and voicing substitutions. The first retry leaves progress untouched. Only a correct answer earns credit. Malformed input is separately editable. These heuristics cannot establish intent or rule out words outside the deck.
+For live romaji, the field tracks consecutive single-letter insertions at the end of the current answer. Only this in-memory run is tested. Editing elsewhere, pasting or IME composition clears the evidence. Submission and leaving the question discard it. No typing history is persisted.
+
+A single neighboring QWERTY key must reproduce an accepted reading when replayed through the live converter. Require exactly one changed kana, in the invariant stem or a listed common ending. Reject known deck forms, small kana changes, ん substitutions and voicing changes. Direct Japanese answers use conservative lookalike or transposition checks. Repeated kana alone never earn a retry. The learner gets one blind retry and must still supply the correct form. The rules cannot establish intent or rule out words outside the deck.
 
 Background reading includes [Japanese typo extraction and filtering](https://aclanthology.org/2020.acl-srw.31/) and [Tofugu’s hiragana comparisons](https://www.tofugu.com/japanese/learn-hiragana/). The rules and thresholds are project choices. No measured accuracy is implied.

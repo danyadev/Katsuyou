@@ -1,4 +1,4 @@
-import { possibleSlip } from "./typo.ts";
+import { possibleSlip, neighboringSlip, type TypedRun } from "./typo.ts";
 import { toHiragana } from "wanakana";
 export const groups = [
   "Godan",
@@ -160,7 +160,13 @@ const dictionary = new Set(words.flatMap((w) => [...w.jp, ...w.kana]));
 export function normalized(raw: string) {
   return toHiragana(raw.normalize("NFKC").trim().toLowerCase());
 }
-export function grade(c: Card, raw: string, known = false, retried = false) {
+export function grade(
+  c: Card,
+  raw: string,
+  known = false,
+  retried = false,
+  typed?: TypedRun,
+) {
   const { jp, kana, g, w } = words[c.i]!,
     t = c.t;
   const input = normalized(raw);
@@ -187,16 +193,18 @@ export function grade(c: Card, raw: string, known = false, retried = false) {
   if (
     !retried &&
     !dictionary.has(input) &&
-    valid.some((answer) => {
-      const written = /[一-龯]/.test(answer);
-      return possibleSlip(
-        input,
-        answer,
-        written ? jp : kana,
-        jp[c.f]!,
-        !written && known,
-      );
-    })
+    (typed
+      ? neighboringSlip(typed, input, valid, kana)
+      : valid.some((answer) => {
+          const written = /[一-龯]/.test(answer);
+          return possibleSlip(
+            input,
+            answer,
+            written ? jp : kana,
+            jp[c.f]!,
+            !written && known,
+          );
+        }))
   )
     return "retry";
   return "wrong";

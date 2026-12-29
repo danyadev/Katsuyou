@@ -1,3 +1,11 @@
+import { toHiragana } from "wanakana";
+export function convert(text: string, live: boolean) {
+  return text.replace(/[a-zA-Z']+/g, (run, index: number) =>
+    toHiragana(run.toLowerCase(), {
+      IMEMode: live && index + run.length === text.length,
+    }),
+  );
+}
 // Only the portion shared by every conjugation can be treated as copied text.
 function invariant(forms: string[]) {
   let prefix = forms[0]!;
@@ -61,14 +69,6 @@ export function possibleSlip(
   ].find((x) => answer.endsWith(x));
   const inside = (from: number, end: number) =>
     copied(end) || (!!fixed && from >= answer.length - fixed.length);
-  if (
-    i > 0 &&
-    simple.test(b) &&
-    b === answer[i - 1] &&
-    inside(i - 1, i) &&
-    input.slice(i + 1) === answer.slice(i)
-  )
-    return true;
   return (
     !!a &&
     simple.test(a) &&
@@ -78,4 +78,80 @@ export function possibleSlip(
     answer[i + 1] === b &&
     input.slice(i + 2) === answer.slice(i + 2)
   );
+}
+
+export type TypedRun = { prefix: string; keys: string };
+const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const positions = rows.flatMap((row, y) =>
+  [...row].map((key, i) => ({ key, x: i + [0, 0.25, 0.75][y]!, y })),
+);
+const neighbors = new Map(
+  positions.map(({ key, x, y }) => [
+    key,
+    positions
+      .filter(
+        (p) =>
+          p.key !== key && Math.abs(p.y - y) <= 1 && Math.abs(p.x - x) <= 1,
+      )
+      .map((p) => p.key),
+  ]),
+);
+
+// Reproduce incremental IME conversion, including ambiguous n and doubled consonants.
+function replay(prefix: string, keys: string) {
+  let text = prefix;
+  for (const key of keys) text = convert(text + key, true);
+  return toHiragana(convert(text, false));
+}
+function safeDifference(input: string, answer: string, stem: string) {
+  if (input.length !== answer.length || input.length < 3) return false;
+  const i = [...answer].findIndex((a, j) => input[j] !== a);
+  if (i < 0 || input.slice(i + 1) !== answer.slice(i + 1)) return false;
+  const a = answer[i]!,
+    b = input[i]!;
+  if (
+    /[ぁぃぅぇぉゃゅょっん]/.test(a + b) ||
+    a.normalize("NFD")[0] === b.normalize("NFD")[0]
+  )
+    return false;
+  if (i < stem.length) return true;
+  // Avoid the changing verb stem, te/ta sound changes and voice markers.
+  return [
+    "ました",
+    "ます",
+    "ません",
+    "ない",
+    "なかった",
+    "です",
+    "でした",
+    "たい",
+    "いる",
+  ].some((end) => answer.endsWith(end) && i >= answer.length - end.length);
+}
+export function neighboringSlip(
+  { prefix, keys }: TypedRun,
+  input: string,
+  valid: string[],
+  forms: string[],
+) {
+  if (
+    !keys.length ||
+    keys.length > 48 ||
+    prefix.length > 32 ||
+    replay(prefix, keys) !== input
+  )
+    return false;
+  const stem = invariant(forms);
+  const allowed = valid.filter(
+    (answer) =>
+      /^[ぁ-ん]+$/.test(answer) && safeDifference(input, answer, stem),
+  );
+  if (!allowed.length) return false;
+  for (let i = 0; i < keys.length; i++) {
+    for (const replacement of neighbors.get(keys[i]!) ?? []) {
+      const corrected = keys.slice(0, i) + replacement + keys.slice(i + 1);
+      if (allowed.includes(replay(prefix, corrected))) return true;
+    }
+  }
+  return false;
 }
