@@ -1,3 +1,4 @@
+import { toHiragana } from "wanakana";
 import { createApp, ref, reactive, watch } from "vue";
 import {
   BookOpen,
@@ -74,6 +75,7 @@ function begin() {
   advance();
 }
 function advance() {
+  composing = false;
   retried = false;
   input.value = status.value = "";
   const h = history.value;
@@ -89,12 +91,36 @@ function advance() {
   page.value = current.value ? "practice" : "results";
   save();
 }
+let composing = false;
+function convert(text: string, live: boolean) {
+  return text.replace(/[a-zA-Z']+/g, (run, index: number) =>
+    toHiragana(run.toLowerCase(), {
+      IMEMode: live && index + run.length === text.length,
+    }),
+  );
+}
+function updateAnswer(e: Event) {
+  if (composing || (e as InputEvent).isComposing) return;
+  const field = e.target as HTMLInputElement;
+  const raw = field.value;
+  const caret = field.selectionStart ?? raw.length;
+  const value = convert(raw, true);
+  if (raw !== value) {
+    const pos = convert(raw.slice(0, caret), true).length;
+    field.value = value;
+    field.setSelectionRange(pos, pos);
+  }
+  input.value = value;
+  status.value = "";
+}
 function submit() {
+  if (composing) return;
   if (status.value === "correct" || status.value === "wrong") {
     advance();
     return;
   }
   const c = current.value!;
+  input.value = convert(input.value, false);
   const readings = (m.readings ??= []);
   status.value = grade(c, input.value, readings.includes(c.i), retried);
   if (status.value === "retry") {
@@ -321,12 +347,16 @@ function practice(c: Card) {
           autocapitalize="off"
           spellcheck={false}
           readonly={done}
-          placeholder="Kana, kanji or romaji"
+          placeholder="Romaji → ひらがな"
           value={input.value}
-          onInput={(e) => {
-            input.value = (e.target as HTMLInputElement).value;
-            status.value = "";
+          onCompositionstart={() => {
+            composing = true;
           }}
+          onCompositionend={(e) => {
+            composing = false;
+            updateAnswer(e);
+          }}
+          onInput={updateAnswer}
         />
         {status.value === "retry" && (
           <p role="alert">
