@@ -13,6 +13,29 @@ function invariant(forms: string[]) {
     prefix = prefix.slice(0, -1);
   return prefix;
 }
+// Match the entire inflected portion, including godan sound changes.
+// Choose the stem by input script so kanji with long readings work too.
+export function stemSlip(
+  input: string,
+  valid: string[],
+  jp: string[],
+  kana: string[],
+) {
+  if (
+    !/^[ぁ-ん一-龯々]+$/.test(input) ||
+    jp.includes(input) ||
+    kana.includes(input)
+  )
+    return false;
+  const written = /[一-龯々]/.test(input);
+  const stem = invariant(written ? jp : kana);
+  if (!stem || input.startsWith(stem)) return false;
+  return valid.some((answer) => {
+    if (!answer.startsWith(stem)) return false;
+    const ending = answer.slice(stem.length);
+    return ending.length > 0 && input.endsWith(ending);
+  });
+}
 const lookalikes = [
   "ぬめ",
   "ねれわ",

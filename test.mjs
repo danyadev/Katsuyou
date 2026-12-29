@@ -45,7 +45,7 @@ console.log(cards.length, "cards passed");
 const find = (w, t) =>
   cards.find((c) => words[c.i].w === w && c.f === 0 && c.t === t);
 const eat = find("食べる", 5);
-assert.equal(grade(eat, "なべました"), "wrong");
+assert.equal(grade(eat, "なべました"), "retry");
 assert.equal(grade(eat, "なべました", true), "retry");
 assert.equal(grade(eat, "なべました", true, true), "wrong");
 assert.equal(grade(eat, "たべましした"), "wrong");
@@ -53,7 +53,7 @@ assert.equal(grade(eat, "たべましだ"), "wrong");
 assert.equal(grade(eat, "たべました"), "correct");
 assert.equal(grade(find("起きる", 2), "起さない"), "retry");
 assert.equal(grade(find("買う", 3), "かつた", true), "wrong");
-assert.equal(grade(find("書く", 7), "きいて", true), "wrong");
+assert.equal(grade(find("書く", 7), "きいて", true), "retry");
 assert.equal(grade(first, "よんて", true), "wrong");
 const verbs = [0, 1, 2];
 assert.equal(pool(verbs, [2, 6], false).length, 0);
@@ -118,3 +118,12 @@ for (const [w, label, expected] of [
     "correct",
     expected,
   );
+assert.equal(grade(eat, "飲べました"), "retry");
+assert.equal(grade(eat, "飲べました", false, true), "wrong");
+assert.equal(grade(eat, "飲べません"), "wrong");
+assert.equal(grade(eat, "たべませんでした"), "wrong");
+assert.equal(grade(first, "詠んで"), "retry");
+assert.equal(grade(first, "詠んて"), "wrong");
+assert.equal(grade(find("勉強する", 5), "勉教しました"), "retry");
+assert.equal(grade(find("来る", 2), "きない"), "wrong");
+assert.equal(grade(find("静か", 15), "賑やかではありませんでした"), "retry");

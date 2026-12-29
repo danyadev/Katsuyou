@@ -110,7 +110,7 @@ try {
   await input.pressSequentially("tabenashita");
   assert.equal(await input.inputValue(), "たべなした");
   await input.press("Enter");
-  await p.getByText(/Possible kana typo/).waitFor();
+  await p.getByText(/Possible typo/).waitFor();
   assert.equal(await p.locator("ruby").count(), 0);
   await input.fill("");
   await input.pressSequentially("sh");
@@ -138,12 +138,25 @@ try {
   assert.equal(await p.locator("rt").innerText(), "た");
   assert.equal(await p.locator(".practice > p").innerText(), "Ichidan · eat");
   await p.reload();
+  await p.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("katsuyo.v1"));
+    data.m.last = null;
+    data.m.traces = { "e24-0-5": { last: 1, hits: 0, due: 0 } };
+    localStorage.setItem("katsuyo.v1", JSON.stringify(data));
+  });
+  await p.reload();
   await p.getByLabel("Show furigana above kanji").check();
   await p.getByLabel("Show word type").check();
   await p.reload();
   await p.getByText("Start practice").click();
   await p.locator(".word rt").waitFor();
   assert.match(await p.locator(".practice > p").innerText(), /^Ichidan · /);
+  await input.fill("飲べました");
+  await input.press("Enter");
+  await p.getByText(/Possible typo/).waitFor();
+  await input.press("Enter");
+  await p.locator(".bad").waitFor();
+  assert.equal(await p.locator(".row b").innerText(), "1 / 100");
   console.log("passed");
 } finally {
   await b.close();

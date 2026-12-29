@@ -1,4 +1,9 @@
-import { possibleSlip, neighboringSlip, type TypedRun } from "./typo.ts";
+import {
+  stemSlip,
+  possibleSlip,
+  neighboringSlip,
+  type TypedRun,
+} from "./typo.ts";
 import { toHiragana } from "wanakana";
 export const groups = [
   "Godan",
@@ -224,6 +229,7 @@ export function grade(
   if (valid.includes(input)) return "correct";
   if (!input || /[a-zA-Z0-9\s]/.test(input) || /[。、！？!?.,]$/.test(input))
     return "fix";
+  if (!retried && stemSlip(input, valid, jp, kana)) return "retry";
   if (
     !retried &&
     !dictionary.has(input) &&

@@ -409,7 +409,7 @@ function practice(c: Card) {
         />
         {status.value === "retry" && (
           <p role="alert">
-            Possible kana typo. Check your answer once more. Your score hasn’t
+            Possible typo. Check your answer once more. Your score hasn’t
             changed.
           </p>
         )}
