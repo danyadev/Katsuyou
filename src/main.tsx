@@ -33,6 +33,8 @@ const config = reactive<{
   tricks: boolean;
   n: number;
   black?: boolean;
+  furigana?: boolean;
+  showType?: boolean;
 }>(
   saved?.config ?? {
     types: [0, 1, 2, 3, 4],
@@ -214,6 +216,28 @@ function setup() {
               ? "If the word already has the requested form, enter it unchanged. At most once in 10 questions."
               : "Every question requires a change. Turn this on to occasionally repeat the given word unchanged (at most once in 10 questions)."}
           </p>
+          <hr />
+          <h3>Question hints</h3>
+          <label>
+            <input
+              type="checkbox"
+              checked={!!config.furigana}
+              onChange={() => (config.furigana = !config.furigana)}
+            />
+            Show furigana above kanji
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={!!config.showType}
+              onChange={() => (config.showType = !config.showType)}
+            />
+            Show word type
+          </label>
+          <p>
+            English meanings are always visible. Both hints appear after you
+            answer.
+          </p>
           <button class="primary" disabled={!valid || size < 2} onClick={begin}>
             Start practice <ArrowRight size={19} />
           </button>
@@ -239,6 +263,24 @@ function setup() {
     </>
   );
 }
+function promptWord(c: Card, hints: boolean) {
+  const word = words[c.i]!,
+    jp = word.jp[c.f]!,
+    kana = word.kana[c.f]!;
+  const kanji = jp.match(/^[一-龯]+/)?.[0];
+  if (!hints || !kanji) return jp;
+  const ending = jp.slice(kanji.length);
+  const reading = kana.slice(0, kana.length - ending.length);
+  return (
+    <>
+      <ruby>
+        {kanji}
+        <rt>{reading}</rt>
+      </ruby>
+      {ending}
+    </>
+  );
+}
 function practice(c: Card) {
   const word = words[c.i]!,
     done = ["wrong", "correct"].includes(status.value),
@@ -254,10 +296,11 @@ function practice(c: Card) {
       </div>
       <progress max={config.n} value={n} />
       <p>
-        {groups[word.g]} · {word.meaning}
+        {(done || config.showType) && groups[word.g] + " · "}
+        {word.meaning}
       </p>
       <div class="word" lang="ja">
-        {show(c, c.f)}
+        {promptWord(c, done || !!config.furigana)}
       </div>
       <div class="task">
         {forms[c.f]} <ArrowRight size={19} /> <strong>{forms[c.t]}</strong>

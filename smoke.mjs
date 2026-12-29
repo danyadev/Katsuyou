@@ -75,13 +75,25 @@ try {
   });
   await p.reload();
   await p.getByText("Start practice").click();
+  assert.equal(await p.locator("ruby").count(), 0);
+  assert.equal(await p.locator(".practice > p").innerText(), "eat");
   await input.fill("たべましした");
   await input.press("Enter");
   await p.getByText(/Possible kana typo/).waitFor();
+  assert.equal(await p.locator("ruby").count(), 0);
   await input.fill("たべました");
   await input.press("Enter");
   await p.locator(".good").waitFor();
   assert.equal(await p.locator(".row b").innerText(), "1 / 100");
+  assert.equal(await p.locator("rt").innerText(), "た");
+  assert.equal(await p.locator(".practice > p").innerText(), "Ichidan · eat");
+  await p.reload();
+  await p.getByLabel("Show furigana above kanji").check();
+  await p.getByLabel("Show word type").check();
+  await p.reload();
+  await p.getByText("Start practice").click();
+  await p.locator(".word rt").waitFor();
+  assert.match(await p.locator(".practice > p").innerText(), /^Ichidan · /);
   console.log("passed");
 } finally {
   await b.close();

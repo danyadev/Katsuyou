@@ -301,3 +301,12 @@ s {
     gap: 5px;
   }
 }
+.word rt {
+  font-size: 0.41em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.word {
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
