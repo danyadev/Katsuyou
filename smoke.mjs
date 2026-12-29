@@ -17,6 +17,28 @@ try {
   assert.equal(await p.locator(".theme").getAttribute("aria-pressed"), "false");
   await p.locator(".theme").click();
   await p.getByText("100", { exact: true }).click();
+  const toggle = (name) => p.getByRole("button", { name, exact: true }).click();
+  for (const name of [
+    "Plain",
+    "Past",
+    "Negative past",
+    "て form",
+    "Polite negative",
+    "い adjective",
+    "な adjective",
+  ])
+    await toggle(name);
+  await p.getByText(/164 exercises across 41 words/).waitFor();
+  await p.getByLabel("Start from different forms").check();
+  await p.getByLabel(/Allow .*no change/).check();
+  await p.reload();
+  assert.equal(await p.getByLabel("Custom length").inputValue(), "100");
+  assert.ok(await p.getByLabel(/Allow .*no change/).isChecked());
+  assert.ok(await p.getByLabel("Start from different forms").isChecked());
+  await p.getByLabel("Start from different forms").uncheck();
+  await p.getByLabel(/Allow .*no change/).uncheck();
+  await p.reload();
+  await p.getByText(/164 exercises across 41 words/).waitFor();
   await p.getByText("Start practice").click();
   const input = p.getByLabel("Answer", { exact: true });
   await input.fill("た1");

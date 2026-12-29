@@ -1,4 +1,4 @@
-import { createApp, ref, reactive } from "vue";
+import { createApp, ref, reactive, watch } from "vue";
 import {
   BookOpen,
   ArrowRight,
@@ -58,6 +58,7 @@ function save() {
     warning.value = true;
   }
 }
+watch(config, save, { flush: "sync" });
 const page = ref("setup"),
   input = ref(""),
   status = ref(""),
@@ -132,7 +133,9 @@ function chips(labels: string[], selected: number[]) {
   );
 }
 function setup() {
-  const size = pool(config.types, config.targets, config.mixed).length;
+  const available = pool(config.types, config.targets, config.mixed);
+  const size = available.length;
+  const wordCount = new Set(available.map((c) => c.i)).size;
   const valid = Number.isInteger(config.n) && config.n >= 1 && config.n <= 500;
   const reviews = Object.keys(m.traces).filter((k) => k.startsWith("e")).length;
   return (
@@ -149,7 +152,10 @@ function setup() {
           <hr />
           <h2>Word groups</h2>
           {chips(groups, config.types)}
-          <p>{size.toLocaleString()} exercises available</p>
+          <p>
+            {size.toLocaleString()} exercises across {wordCount} words ·
+            Excludes no-change questions
+          </p>
         </section>
         <section>
           <h2>
