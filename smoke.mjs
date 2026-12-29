@@ -17,7 +17,37 @@ try {
   assert.equal(await p.locator(".theme").getAttribute("aria-pressed"), "false");
   await p.locator(".theme").click();
   await p.getByText("100", { exact: true }).click();
-  const toggle = (name) => p.getByRole("button", { name, exact: true }).click();
+  const toggle = (name) =>
+    p.getByRole("checkbox", { name, exact: true }).click();
+  for (const width of [375, 851, 1280]) {
+    await p.setViewportSize({ width, height: 820 });
+    assert.ok(
+      await p.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          [...document.querySelectorAll(".family summary")].every(
+            (el) =>
+              el.getBoundingClientRect().left >=
+              el
+                .closest(".family")
+                .querySelector("label")
+                .getBoundingClientRect().right,
+          ),
+      ),
+    );
+  }
+  await toggle("Polite negative past");
+  await p.locator("summary").first().click();
+  await toggle("Progressive · Polite negative past");
+  await p.reload();
+  await p.locator("summary").first().click();
+  for (const name of [
+    "Polite negative past",
+    "Progressive · Polite negative past",
+  ]) {
+    assert.ok(await p.getByRole("checkbox", { name, exact: true }).isChecked());
+    await toggle(name);
+  }
   for (const name of [
     "Past",
     "Negative past",

@@ -10,6 +10,9 @@ import {
 import {
   fresh,
   forms,
+  mainForms,
+  advancedForms,
+  variants,
   groups,
   words,
   pool,
@@ -150,22 +153,46 @@ function submit() {
   save();
 }
 const show = (c: Card, t: number) => words[c.i]!.jp[t];
-function chips(labels: string[], selected: number[]) {
+function option(
+  id: number,
+  selected: number[],
+  label: string,
+  accessible = label,
+) {
   return (
-    <div class="chips">
-      {labels.map((label, i) => (
-        <button
-          aria-pressed={selected.includes(i)}
-          onClick={() => {
-            const j = selected.indexOf(i);
-            if (j < 0) selected.push(i);
-            else selected.splice(j, 1);
-          }}
-        >
-          {selected.includes(i) && <Check size={15} />}
-          {label}
-        </button>
-      ))}
+    <label key={id}>
+      <input
+        aria-label={accessible}
+        type="checkbox"
+        checked={selected.includes(id)}
+        onChange={() => {
+          const j = selected.indexOf(id);
+          if (j < 0) selected.push(id);
+          else selected.splice(j, 1);
+        }}
+      />
+      {label}
+    </label>
+  );
+}
+function advanced(base: number) {
+  const rows = variants.filter((v) => v.base === base);
+  const count = rows.filter((v) => config.targets.includes(v.id)).length;
+  return (
+    <div key={base} class="family">
+      {option(base, config.targets, forms[base]!)}
+      {rows.length > 0 && (
+        <details>
+          <summary aria-label={forms[base] + " variants"}>
+            {count ? count + " selected" : "Variants"}
+          </summary>
+          <div>
+            {rows.map((v) =>
+              option(v.id, config.targets, forms[v.mod]!, forms[v.id]!),
+            )}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
@@ -178,18 +205,23 @@ function setup() {
   const reviews = Object.keys(m.traces).filter((k) => k.startsWith("e")).length;
   return (
     <>
-      <div class="hero">
-        <small>JAPANESE GRAMMAR</small>
-        <h1>Conjugation drill</h1>
-        <p>Miss a question and you’ll practice the same word and form again.</p>
-      </div>
       <div class="grid">
-        <section>
-          <h2>Practice forms</h2>
-          {chips(forms, config.targets)}
+        <section class="selection">
+          <div class="columns">
+            <div class="options">
+              <h2>Main forms</h2>
+              {mainForms.map((i) => option(i, config.targets, forms[i]!))}
+            </div>
+            <div class="options">
+              <h2>Advanced forms</h2>
+              {advancedForms.map(advanced)}
+            </div>
+          </div>
           <hr />
-          <h2>Word groups</h2>
-          {chips(groups, config.types)}
+          <div class="options">
+            <h2>Word groups</h2>
+            {groups.map((label, i) => option(i, config.types, label))}
+          </div>
           <p>
             {size.toLocaleString()} exercises across {wordCount} words ·
             Excludes no-change questions

@@ -23,7 +23,20 @@ export const forms = [
   "Imperative",
   "Passive",
   "Causative",
+  "Polite negative past",
 ];
+// Storage uses the original indices. Display order is independent.
+export const mainForms = [0, 1, 2, 6, 5, 15, 3, 4, 7];
+export const advancedForms = [8, 9, 10, 11, 12, 13, 14];
+export const variants = advancedForms.flatMap((base) => {
+  const modifiers =
+    base === 12 ? [] : base === 10 ? [1] : [1, 2, 6, 5, 15, 3, 4];
+  return modifiers.map((mod) => {
+    const id = forms.push(forms[base] + " · " + forms[mod]) - 1;
+    return { id, base, mod };
+  });
+});
+
 const lists = [
   "書く:かく:write 聞く:きく:listen 歩く:あるく:walk 泳ぐ:およぐ:swim 急ぐ:いそぐ:hurry 話す:はなす:speak 出す:だす:submit 待つ:まつ:wait 立つ:たつ:stand 死ぬ:しぬ:die 遊ぶ:あそぶ:play 飛ぶ:とぶ:fly 読む:よむ:read 飲む:のむ:drink 休む:やすむ:rest 買う:かう:buy 会う:あう:meet 使う:つかう:use 帰る:かえる:return 走る:はしる:run 取る:とる:take 作る:つくる:make 乗る:のる:ride 売る:うる:sell",
   "食べる:たべる:eat 見る:みる:see 起きる:おきる:wake 寝る:ねる:sleep 教える:おしえる:teach 開ける:あける:open 閉める:しめる:close 着る:きる:wear 借りる:かりる:borrow 忘れる:わすれる:forget 考える:かんがえる:think 信じる:しんじる:believe",
@@ -31,7 +44,7 @@ const lists = [
   "高い:たかい:expensive 安い:やすい:cheap 寒い:さむい:cold 暑い:あつい:hot 新しい:あたらしい:new 古い:ふるい:old 大きい:おおきい:big 小さい:ちいさい:small 楽しい:たのしい:fun いい:いい:good",
   "静か:しずか:quiet 元気:げんき:healthy 便利:べんり:convenient 好き:すき:liked 有名:ゆうめい:famous 簡単:かんたん:easy 綺麗:きれい:pretty",
 ];
-function conjugate(w: string, g: number, kana: boolean) {
+function basic(w: string, g: number, kana: boolean) {
   const root = w.slice(0, -1);
   if (g === 3) {
     const s = w === "いい" ? "よ" : root;
@@ -116,7 +129,24 @@ function conjugate(w: string, g: number, kana: boolean) {
     imp,
     pass,
     cause,
+    stem + "ませんでした",
   ];
+}
+function conjugate(w: string, g: number, kana: boolean) {
+  const result = basic(w, g, kana);
+  if (g >= 3) {
+    // Keep verb-only indices unavailable to adjectives.
+    result[15] = result[4] + "です";
+  } else {
+    for (const { id, base, mod } of variants) {
+      const derived = result[base]!;
+      if (base === 10) result[id] = result[1]!.slice(0, -2) + "ましょう";
+      else if (base === 9 && mod === 15)
+        result[id] = derived.slice(0, -1) + "くなかったです";
+      else result[id] = basic(derived, base === 9 ? 3 : 1, kana)[mod]!;
+    }
+  }
+  return result;
 }
 export const words = lists.flatMap((list, g) =>
   list.split(" ").map((entry) => {
@@ -172,13 +202,17 @@ export function grade(
   const input = normalized(raw);
   const valid = [jp[t]!, kana[t]!];
   if (g === 4) valid.push(...valid.map((x) => x.replace("じゃ", "では")));
-  if (g >= 3 && t === 6)
-    valid.push(...valid.map((x) => x.replace("ないです", "ありません")));
-  if (t === 8)
+  const variant = variants.find((v) => v.id === t);
+  const adjective = g >= 3 || variant?.base === 9;
+  if (adjective && (variant?.mod ?? t) === 15)
     valid.push(
-      ...valid.map((x) =>
-        x.replace(/ている$/, "てる").replace(/でいる$/, "でる"),
-      ),
+      ...valid.map((x) => x.replace(/なかったです$/, "ありませんでした")),
+    );
+  if (adjective && (variant?.mod ?? t) === 6)
+    valid.push(...valid.map((x) => x.replace("ないです", "ありません")));
+  if (t === 8 || variant?.base === 8)
+    valid.push(
+      ...valid.map((x) => x.replace(/([てで])い(?=る|ま|な|た)/, "$1")),
     );
   if (t === 12 && w.endsWith("する"))
     valid.push(...valid.map((x) => x.replace(/しろ$/, "せよ")));
@@ -280,8 +314,8 @@ export function next(
   ) {
     const shuffled = choices.slice();
     const pick = Math.floor(Math.random() * shuffled.length);
-    shuffled.unshift(...shuffled.splice(pick));
-    const source = shuffled
+    const rotated = shuffled.slice(pick).concat(shuffled.slice(0, pick));
+    const source = rotated
       .filter((c) => c.i !== last?.i)
       .sort(
         (a, b) =>

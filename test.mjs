@@ -98,3 +98,23 @@ assert.equal(typedGrade(eat, "たべまちた", "tabemachita"), "wrong");
 assert.equal(typedGrade(first, "よんて", "yonte"), "wrong");
 assert.equal(typedGrade(find("書く", 1), "かくます", "kakumasu"), "wrong");
 assert.equal(typedGrade(find("着る", 1), "きます", "kimasu"), "correct");
+for (const [w, label, expected] of [
+  ["読む", "Polite negative past", "読みませんでした"],
+  ["食べる", "Polite negative past", "食べませんでした"],
+  ["来る", "Polite negative past", "きませんでした"],
+  ["する", "Polite negative past", "しませんでした"],
+  ["高い", "Polite negative past", "高くありませんでした"],
+  ["いい", "Polite negative past", "よくなかったです"],
+  ["静か", "Polite negative past", "静かではありませんでした"],
+  ["読む", "Progressive · Polite negative past", "読んでいませんでした"],
+  ["読む", "Potential · Polite negative past", "読めませんでした"],
+  ["読む", "Desire · Polite negative past", "読みたくなかったです"],
+  ["来る", "Volitional · Polite", "きましょう"],
+  ["書く", "Passive · Negative past", "書かれなかった"],
+  ["する", "Causative · Polite", "させます"],
+])
+  assert.equal(
+    grade(find(w, forms.indexOf(label)), expected),
+    "correct",
+    expected,
+  );

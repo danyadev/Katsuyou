@@ -49,7 +49,7 @@ span {
   margin-left: 4px;
 }
 main {
-  padding: 5vh 0;
+  padding: 22px 0;
 }
 small {
   font-size: 12px;
@@ -66,10 +66,6 @@ p {
   color: #676d86;
   margin: 10px 0;
   font-size: 14px;
-}
-.hero p {
-  font-size: 17px;
-  margin-bottom: 30px;
 }
 .grid {
   display: grid;
@@ -309,4 +305,82 @@ s {
 .word {
   line-height: 2;
   overflow-wrap: anywhere;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 22px;
+}
+.options label {
+  margin: 0;
+  min-height: 36px;
+}
+.options h2 {
+  margin-bottom: 10px;
+}
+.family {
+  position: relative;
+}
+.family > label {
+  width: fit-content;
+}
+.family summary {
+  position: absolute;
+  right: 0;
+  top: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--accent);
+  padding: 2px;
+}
+.family details > div {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+  margin: 2px 0 8px 8px;
+}
+.family details label {
+  font-size: 14px;
+  min-height: 32px;
+}
+.selection hr {
+  margin: 18px 0;
+}
+.grid > section {
+  padding: 24px;
+}
+.grid > section + section hr {
+  margin: 16px 0;
+}
+.grid > section + section label {
+  margin: 10px 0;
+}
+.grid .hint {
+  margin-bottom: 12px;
+}
+.grid .primary {
+  margin-top: 12px;
+}
+@media (min-width: 851px) and (max-width: 1000px) {
+  .grid {
+    grid-template-columns: 1.55fr 1fr;
+    gap: 12px;
+  }
+  .grid > section {
+    padding: 16px;
+  }
+  .columns {
+    gap: 10px;
+  }
+  .options label {
+    font-size: 14px;
+  }
+}
+@media (max-width: 570px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .grid > section {
+    padding: 18px;
+  }
 }
