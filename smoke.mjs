@@ -19,7 +19,6 @@ try {
   await p.getByText("100", { exact: true }).click();
   const toggle = (name) => p.getByRole("button", { name, exact: true }).click();
   for (const name of [
-    "Plain",
     "Past",
     "Negative past",
     "て form",
@@ -28,8 +27,15 @@ try {
     "な adjective",
   ])
     await toggle(name);
-  await p.getByText(/164 exercises across 41 words/).waitFor();
+  await p.getByText(/246 exercises across 41 words/).waitFor();
+  await toggle("Plain");
+  await toggle("Polite");
+  assert.ok(await p.getByText("Start practice").isDisabled());
   await p.getByLabel("Start from different forms").check();
+  await p.getByText(/82 exercises across 41 words/).waitFor();
+  await toggle("Plain");
+  await toggle("Polite");
+  await p.getByText(/492 exercises across 41 words/).waitFor();
   await p.getByLabel(/Allow .*no change/).check();
   await p.reload();
   assert.equal(await p.getByLabel("Custom length").inputValue(), "100");
@@ -38,7 +44,7 @@ try {
   await p.getByLabel("Start from different forms").uncheck();
   await p.getByLabel(/Allow .*no change/).uncheck();
   await p.reload();
-  await p.getByText(/164 exercises across 41 words/).waitFor();
+  await p.getByText(/246 exercises across 41 words/).waitFor();
   await p.getByText("Start practice").click();
   const input = p.getByLabel("Answer", { exact: true });
   await input.fill("た1");
@@ -61,7 +67,7 @@ try {
   await p.getByText(/exercises in review/).waitFor();
   await p.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("katsuyo.v1"));
-    data.config.targets = [5];
+    data.config.targets = [0, 5];
     data.config.types = [1];
     data.m.last = null;
     data.m.traces = { "e24-0-5": { last: 1, hits: 0, due: 0 } };

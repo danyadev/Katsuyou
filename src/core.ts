@@ -138,13 +138,14 @@ export type Card = {
   t: number;
 };
 export function pool(types: number[], targets: number[], mixed: boolean) {
+  const bases = mixed ? targets : targets.filter((f) => f === 0 || f === 1);
   const cards: Card[] = [];
   words.forEach(({ g, jp }, i) => {
     if (!types.includes(g)) return;
     for (const t of targets)
       if (jp[t])
-        for (const f of mixed ? [0, 1, 2, 3] : [t === 0 ? 1 : 0]) {
-          if (jp[f] === jp[t]) continue;
+        for (const f of bases) {
+          if (!jp[f] || jp[f] === jp[t]) continue;
           cards.push({
             i,
             f,
@@ -247,9 +248,10 @@ export function next(
     const r = m.traces[key];
     return r && r.due <= m.step ? 10 + Math.min(20, m.step - r.due) : 0;
   };
+  const used = new Set(seen);
   const score = (c: Card) =>
     due("e" + c.id) +
-    (seen.includes(c.id) ? -2 : 0) +
+    (used.has(c.id) ? -2 : 0) +
     (c.i === last?.i ? -1 : 0) +
     Math.random();
   let best = choices[0]!,
@@ -265,8 +267,8 @@ export function next(
     high < 5 &&
     tricks &&
     seen.length >= 5 &&
-    !seen.slice(-19).some((id) => id.startsWith("same")) &&
-    Math.random() < 0.09
+    !seen.slice(-9).some((id) => id.startsWith("same")) &&
+    Math.random() < 0.1
   ) {
     const shuffled = choices.slice();
     const pick = Math.floor(Math.random() * shuffled.length);
@@ -275,13 +277,13 @@ export function next(
       .filter((c) => c.i !== last?.i)
       .sort(
         (a, b) =>
-          due("esame" + b.i + "-" + b.t) - due("esame" + a.i + "-" + a.t),
+          due("esame" + b.i + "-" + b.f) - due("esame" + a.i + "-" + a.f),
       )[0];
     if (source)
       return {
         ...source,
-        f: source.t,
-        id: "same" + source.i + "-" + source.t,
+        t: source.f,
+        id: "same" + source.i + "-" + source.f,
       };
   }
   return best;

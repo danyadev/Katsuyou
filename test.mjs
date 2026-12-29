@@ -55,3 +55,34 @@ assert.equal(grade(find("起きる", 2), "起さない"), "retry");
 assert.equal(grade(find("買う", 3), "かつた", true), "wrong");
 assert.equal(grade(find("書く", 7), "きいて", true), "wrong");
 assert.equal(grade(first, "よんて", true), "wrong");
+const verbs = [0, 1, 2];
+assert.equal(pool(verbs, [2, 6], false).length, 0);
+assert.equal(pool(verbs, [0, 1, 2, 6], false).length, 246);
+assert.equal(pool(verbs, [0, 1, 2, 6], true).length, 492);
+assert.ok(cards.every((c) => words[c.i].jp[c.f] && words[c.i].jp[c.t]));
+const random = Math.random;
+try {
+  Math.random = () => 0;
+  for (const [mixed, selected, base] of [
+    [false, [1, 6], 1],
+    [false, [0, 2], 0],
+    [true, [6, 2], null],
+  ]) {
+    const deck = pool(verbs, selected, mixed);
+    const memory = fresh(),
+      ids = [];
+    for (let i = 0; i < 100; i++) {
+      const card = next(memory, deck, ids, true);
+      assert.ok(selected.includes(card.f) && selected.includes(card.t));
+      if (base !== null) assert.equal(card.f, base);
+      ids.push(card.id);
+      record(memory, card, true);
+      assert.ok(
+        ids.slice(-10).filter((id) => id.startsWith("same")).length <= 1,
+      );
+    }
+    assert.equal(ids.filter((id) => id.startsWith("same")).length, 10);
+  }
+} finally {
+  Math.random = random;
+}

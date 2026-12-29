@@ -36,7 +36,7 @@ const config = reactive<{
 }>(
   saved?.config ?? {
     types: [0, 1, 2, 3, 4],
-    targets: [1, 2, 3, 4, 7],
+    targets: [0, 1, 2, 3, 4, 7],
     mixed: false,
     tricks: false,
     n: 20,
@@ -133,6 +133,7 @@ function chips(labels: string[], selected: number[]) {
   );
 }
 function setup() {
+  const bases = [0, 1].filter((f) => config.targets.includes(f));
   const available = pool(config.types, config.targets, config.mixed);
   const size = available.length;
   const wordCount = new Set(available.map((c) => c.i)).size;
@@ -147,7 +148,7 @@ function setup() {
       </div>
       <div class="grid">
         <section>
-          <h2>Target forms</h2>
+          <h2>Practice forms</h2>
           {chips(forms, config.targets)}
           <hr />
           <h2>Word groups</h2>
@@ -193,8 +194,12 @@ function setup() {
           </label>
           <p class="hint">
             {config.mixed
-              ? "Questions can start in plain, polite, negative or past form. For example, change 読みます to 読んだ."
-              : "Start with the dictionary form, like 読む → 読んだ. Plain targets start from polite."}
+              ? "Any selected form can be the starting form or the answer. Select at least two forms."
+              : bases.length
+                ? "Start from " +
+                  bases.map((f) => forms[f]).join(" or ") +
+                  ". Select Plain, Polite, or both as starting forms. Any other selected form can be the answer."
+                : "Select Plain or Polite as a starting form, or turn this on to start from any selected form."}
           </p>
           <label>
             <input
@@ -205,14 +210,21 @@ function setup() {
             Allow “no change” questions
           </label>
           <p class="hint">
-            Sometimes the word already has the requested form. For past → past,
-            enter 読んだ again. At most once in 20 questions.
+            {config.tricks
+              ? "If the word already has the requested form, enter it unchanged. At most once in 10 questions."
+              : "Every question requires a change. Turn this on to occasionally repeat the given word unchanged (at most once in 10 questions)."}
           </p>
           <button class="primary" disabled={!valid || size < 2} onClick={begin}>
             Start practice <ArrowRight size={19} />
           </button>
           {size < 2 ? (
-            <p>Choose compatible forms and word groups.</p>
+            <p role="alert">
+              {!config.mixed && !bases.length
+                ? "Choose Plain or Polite to start."
+                : config.targets.length < 2
+                  ? "Select at least two forms."
+                  : "Choose a word group that supports the selected forms."}
+            </p>
           ) : !valid ? (
             <p>Enter 1–500 questions.</p>
           ) : (

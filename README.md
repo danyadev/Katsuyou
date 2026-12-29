@@ -9,9 +9,13 @@ Japanese conjugation practice in Vue 3, TypeScript and TSX. Use Node 24 and Yarn
 
 Settings and reviews stay in localStorage. Keep using the same address or file path to retain them. Word and form indices are persistent IDs. Append new entries instead of reordering.
 
+## Practice forms
+
+Select at least two forms. By default only selected Plain and Polite forms can start a question. Enable “Start from different forms” to start from any selected form. Every selected form can be a target. Optional no-change questions use eligible starting forms and are excluded from the count.
+
 ## Reviews
 
-The key is word + source + target. A miss schedules the same question after two other answers. Successful reviews increase that gap to five and twelve. If the pool is too small the gap may shrink. No adjacent repeats, even across sessions. A new session brings outstanding reviews forward within the chosen filters. Retirement requires three successful scheduled recalls, with at least one in a later session. No extra questions are appended. Optional unchanged questions occur after at least five normal questions, with at least nineteen intervening questions. They can be postponed by ordinary reviews.
+The key is word + source + target. A miss schedules the same question after two other answers. Successful reviews increase that gap to five and twelve. If the pool is too small the gap may shrink. No adjacent repeats, even across sessions. A new session brings outstanding reviews forward within the chosen filters. Retirement requires three successful scheduled recalls, with at least one in a later session. No extra questions are appended. Optional unchanged questions occur after at least five normal questions, with at least nine intervening questions. They can be postponed by ordinary reviews.
 
 ## Kana safeguards
 
