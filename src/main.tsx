@@ -1,0 +1,370 @@
+import { createApp, ref, reactive } from "vue";
+import {
+  BookOpen,
+  ArrowRight,
+  Settings2,
+  Check,
+  RotateCcw,
+} from "lucide-vue-next";
+import {
+  fresh,
+  forms,
+  groups,
+  words,
+  pool,
+  grade,
+  normalized,
+  next,
+  record,
+  start,
+  type Card,
+} from "./core.ts";
+import "./styles.css";
+const key = "katsuyo.v1";
+let saved;
+try {
+  saved = JSON.parse(localStorage.getItem(key) || "null");
+} catch {}
+const m: ReturnType<typeof fresh> = saved?.m ?? fresh();
+const config = reactive<{
+  types: number[];
+  targets: number[];
+  mixed: boolean;
+  tricks: boolean;
+  n: number;
+  black?: boolean;
+}>(
+  saved?.config ?? {
+    types: [0, 1, 2, 3, 4],
+    targets: [1, 2, 3, 4, 7],
+    mixed: false,
+    tricks: false,
+    n: 20,
+    black: true,
+  },
+);
+Reflect.deleteProperty(config, "kana");
+config.black ??= true;
+function theme() {
+  document.documentElement.classList.toggle("black", config.black);
+}
+theme();
+let retried = false;
+const warning = ref(false);
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify({ m, config }));
+  } catch {
+    warning.value = true;
+  }
+}
+const page = ref("setup"),
+  input = ref(""),
+  status = ref(""),
+  history = ref<{ c: Card; answer: string; ok: boolean }[]>([]),
+  current = ref<Card>();
+let cards: Card[] = [];
+function begin() {
+  cards = pool(config.types, config.targets, config.mixed);
+  history.value = [];
+  start(m);
+  advance();
+}
+function advance() {
+  retried = false;
+  input.value = status.value = "";
+  const h = history.value;
+  current.value =
+    h.length >= config.n
+      ? undefined
+      : next(
+          m,
+          cards,
+          h.map((x) => x.c.id),
+          config.tricks,
+        );
+  page.value = current.value ? "practice" : "results";
+  save();
+}
+function submit() {
+  if (status.value === "correct" || status.value === "wrong") {
+    advance();
+    return;
+  }
+  const c = current.value!;
+  const readings = (m.readings ??= []);
+  status.value = grade(c, input.value, readings.includes(c.i), retried);
+  if (status.value === "retry") {
+    retried = true;
+    return;
+  }
+  if (status.value === "fix") return;
+  const ok = status.value === "correct";
+  if (
+    ok &&
+    !retried &&
+    normalized(input.value) === words[c.i]!.kana[c.t] &&
+    !readings.includes(c.i)
+  )
+    readings.push(c.i);
+  record(m, c, ok);
+  history.value.push({ c, ok, answer: input.value });
+  save();
+}
+const show = (c: Card, t: number) => words[c.i]!.jp[t];
+function chips(labels: string[], selected: number[]) {
+  return (
+    <div class="chips">
+      {labels.map((label, i) => (
+        <button
+          aria-pressed={selected.includes(i)}
+          onClick={() => {
+            const j = selected.indexOf(i);
+            if (j < 0) selected.push(i);
+            else selected.splice(j, 1);
+          }}
+        >
+          {selected.includes(i) && <Check size={15} />}
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+function setup() {
+  const size = pool(config.types, config.targets, config.mixed).length;
+  const valid = Number.isInteger(config.n) && config.n >= 1 && config.n <= 500;
+  const reviews = Object.keys(m.traces).filter((k) => k.startsWith("e")).length;
+  return (
+    <>
+      <div class="hero">
+        <small>JAPANESE GRAMMAR</small>
+        <h1>Conjugation drill</h1>
+        <p>Miss a question and you’ll practice the same word and form again.</p>
+      </div>
+      <div class="grid">
+        <section>
+          <h2>Target forms</h2>
+          {chips(forms, config.targets)}
+          <hr />
+          <h2>Word groups</h2>
+          {chips(groups, config.types)}
+          <p>{size.toLocaleString()} exercises available</p>
+        </section>
+        <section>
+          <h2>
+            <Settings2 size={20} /> Session
+          </h2>
+          <h3>Questions</h3>
+          <div class="chips">
+            {[10, 20, 50, 100].map((n) => (
+              <button
+                aria-pressed={config.n === n}
+                onClick={() => (config.n = n)}
+              >
+                {n}
+              </button>
+            ))}
+            <input
+              aria-label="Custom length"
+              type="number"
+              min="1"
+              max="500"
+              value={config.n}
+              onInput={(e) =>
+                (config.n = (e.target as HTMLInputElement).valueAsNumber)
+              }
+            />
+          </div>
+          <hr />
+          <label>
+            <input
+              type="checkbox"
+              checked={config.mixed}
+              onChange={() => (config.mixed = !config.mixed)}
+            />
+            Start from different forms
+          </label>
+          <p class="hint">
+            {config.mixed
+              ? "Questions can start in plain, polite, negative or past form. For example, change 読みます to 読んだ."
+              : "Start with the dictionary form, like 読む → 読んだ. Plain targets start from polite."}
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={config.tricks}
+              onChange={() => (config.tricks = !config.tricks)}
+            />
+            Allow “no change” questions
+          </label>
+          <p class="hint">
+            Sometimes the word already has the requested form. For past → past,
+            enter 読んだ again. At most once in 20 questions.
+          </p>
+          <button class="primary" disabled={!valid || size < 2} onClick={begin}>
+            Start practice <ArrowRight size={19} />
+          </button>
+          {size < 2 ? (
+            <p>Choose compatible forms and word groups.</p>
+          ) : !valid ? (
+            <p>Enter 1–500 questions.</p>
+          ) : (
+            <p>
+              {reviews
+                ? reviews + " exercises in review · Filters apply"
+                : "Progress saves in this browser"}
+            </p>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+function practice(c: Card) {
+  const word = words[c.i]!,
+    done = ["wrong", "correct"].includes(status.value),
+    n = history.value.length,
+    ok = status.value === "correct";
+  return (
+    <section class="practice">
+      <div class="row">
+        <button onClick={() => (page.value = "results")}>End session</button>
+        <b>
+          {n + (done ? 0 : 1)} / {config.n}
+        </b>
+      </div>
+      <progress max={config.n} value={n} />
+      <p>
+        {groups[word.g]} · {word.meaning}
+      </p>
+      <div class="word" lang="ja">
+        {show(c, c.f)}
+      </div>
+      <div class="task">
+        {forms[c.f]} <ArrowRight size={19} /> <strong>{forms[c.t]}</strong>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <input
+          key={n - (done ? 1 : 0)}
+          aria-label="Answer"
+          ref={(el) => {
+            if (el instanceof HTMLInputElement && !done) el.focus();
+          }}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck={false}
+          readonly={done}
+          placeholder="Kana, kanji or romaji"
+          value={input.value}
+          onInput={(e) => {
+            input.value = (e.target as HTMLInputElement).value;
+            status.value = "";
+          }}
+        />
+        {status.value === "retry" && (
+          <p role="alert">
+            Possible kana typo. Check your answer once more. Your score hasn’t
+            changed.
+          </p>
+        )}
+        {status.value === "fix" && (
+          <p role="alert">
+            Check for stray characters or unfinished typing. Try again without a
+            penalty.
+          </p>
+        )}
+        {done && (
+          <div class={ok ? "good" : "bad"} role="status">
+            {ok ? "Correct" : "Expected"} · {show(c, c.t)}{" "}
+            {word.jp[c.t] !== word.kana[c.t] && "（" + word.kana[c.t] + "）"}
+            <div>
+              {c.f === c.t
+                ? "Already in the requested form"
+                : "Dictionary form · " +
+                  show(c, 0) +
+                  (word.jp[0] === word.kana[0]
+                    ? ""
+                    : "（" + word.kana[0] + "）")}
+            </div>
+          </div>
+        )}
+        <button class="primary">
+          {done
+            ? n === config.n
+              ? "See results"
+              : "Next question"
+            : "Check answer"}
+          <ArrowRight size={18} />
+        </button>
+      </form>
+    </section>
+  );
+}
+function results() {
+  const h = history.value,
+    miss = h.filter((x) => !x.ok);
+  return (
+    <section class="practice">
+      <small>SESSION RESULTS</small>
+      <h1>
+        {h.length - miss.length} / {h.length} correct
+      </h1>
+      <p>
+        {miss.length
+          ? "Missed questions return in future sessions."
+          : "No missed answers."}
+      </p>
+      <button class="primary" onClick={begin}>
+        <RotateCcw size={18} /> New session
+      </button>
+      <button onClick={() => (page.value = "setup")}>Change settings</button>
+      {miss.map(({ c, answer }) => (
+        <div class="review">
+          {show(c, c.f)} → {forms[c.t]}
+          <p>
+            Dictionary form · {show(c, 0)} （{words[c.i]!.kana[0]}）
+          </p>
+          <div>
+            <s>{answer}</s>　<b>{show(c, c.t)}</b>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+createApp(() => (
+  <>
+    <header>
+      <div>
+        <BookOpen /> Katsuyō <span>活用</span>
+        <button
+          class="theme"
+          aria-pressed={config.black}
+          onClick={() => {
+            config.black = !config.black;
+            theme();
+            save();
+          }}
+        >
+          Black theme {config.black && <Check size={15} />}
+        </button>
+      </div>
+    </header>
+    <main>
+      {warning.value && (
+        <p>Browser storage unavailable. Progress is temporary.</p>
+      )}
+      {page.value === "setup"
+        ? setup()
+        : page.value === "practice"
+          ? practice(current.value!)
+          : results()}
+    </main>
+  </>
+)).mount("#app");

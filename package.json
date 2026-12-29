@@ -1,0 +1,28 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "katsuyo",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && node bundle.mjs",
+    "format": "prettier --write src vite.config.ts",
+    "test": "node test.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "keywords": [],
+  "dependencies": {
+    "@playwright/test": "^1.66.1",
+    "@vitejs/plugin-vue-jsx": "^5.1.8",
+    "lucide-vue-next": "^1.0.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vue": "^3.5.48",
+    "wanakana": "^5.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3"
+  }
+}
